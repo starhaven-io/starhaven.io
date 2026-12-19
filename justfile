@@ -47,7 +47,7 @@ vale:
 
 # Check built site links
 lychee: build
-    lychee --config lychee.toml --root-dir "$(pwd)/dist/client" 'dist/client/**/*.html' README.md
+    lychee --config lychee.toml --root-dir "$(pwd)/.cloudflare/output/v1/workers/default/assets" '.cloudflare/output/v1/workers/default/assets/**/*.html' README.md
 
 # Test
 
@@ -55,7 +55,7 @@ lychee: build
 test:
     npm test
 
-# Run post-build assertions on dist/client
+# Run post-build assertions on the built assets
 smoke: build
     npm run test:smoke
 
@@ -104,7 +104,7 @@ check:
     echo "--- smoke ---"
     npm run test:smoke || failed=1
     echo "--- deploy-dry ---"
-    WRANGLER_SEND_METRICS=false npm run deploy:dry || failed=1
+    CF_SEND_TELEMETRY=false npm run deploy:dry || failed=1
     if [ ${#skipped[@]} -gt 0 ]; then
         echo ""
         echo "Checks skipped due to missing tools:"

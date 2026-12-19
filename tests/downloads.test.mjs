@@ -95,8 +95,8 @@ describe('CI tool downloads', () => {
           '--config',
           'lychee.toml',
           '--root-dir',
-          'dist/client',
-          'dist/client/**/*.html',
+          '.cloudflare/output/v1/workers/default/assets',
+          '.cloudflare/output/v1/workers/default/assets/**/*.html',
           'README.md',
         ])
           assert.ok(args.includes(arg), arg);

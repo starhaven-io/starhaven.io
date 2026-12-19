@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { SITE_URL } from '../src/consts.ts';
 
-const dist = path.resolve(process.argv[2] ?? 'dist/client');
+const dist = path.resolve(process.argv[2] ?? '.cloudflare/output/v1/workers/default/assets');
 
 function read(relativePath) {
   const file = path.join(dist, relativePath);
@@ -140,8 +140,11 @@ const revision = JSON.parse(read(path.join('.well-known', 'revision.json')).toSt
 assert.deepEqual(Object.keys(revision), ['revision']);
 assert.ok(revision.revision === null || /^[0-9a-f]{40}$/.test(revision.revision));
 
-const workerConfig = JSON.parse(read('wrangler.json').toString());
-assert.deepEqual(workerConfig.kv_namespaces, [], 'static deployment must not provision KV state');
+const workerConfig = JSON.parse(readFileSync(path.join(dist, '..', 'worker.config.json'), 'utf8'));
+assert.equal(workerConfig.manifest, undefined, 'static deployment must not ship a Worker script');
+assert.deepEqual(Object.keys(workerConfig.env ?? {}), ['ASSETS'], 'static deployment must not bind state');
+assert.equal(workerConfig.workersDev, false, 'the Worker must not serve workers.dev');
+assert.equal(workerConfig.previewUrls, false, 'the Worker must not serve preview URLs');
 
 const sitemap = read('sitemap-0.xml').toString();
 const sitemapEntries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);

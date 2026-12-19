@@ -28,7 +28,7 @@ Run `just install-hooks` once per clone to enable the git hooks (a pre-push `jus
 
 For local verification, run `just check`. It runs typos, Vale, zizmor,
 formatting, type checks, unit tests, a production build, post-build smoke
-assertions, and a Wrangler dry-run. The full gate requires these local tools:
+assertions, and a cf deploy dry-run. The full gate requires these local tools:
 
 ```bash
 brew install just typos-cli vale zizmor
@@ -71,8 +71,8 @@ passes the post-merge gate. The deployment publishes a revision receipt at
 success.
 
 `npm run deploy` is guarded for that trusted GitHub Actions path and is not a
-local publication command. Use `npm run deploy:dry` to validate generated
-Wrangler output without publishing.
+local publication command. Use `npm run deploy:dry` to validate the generated
+Cloudflare build output without publishing.
 
 <!-- fleet:block license-section -->
 

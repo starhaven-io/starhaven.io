@@ -7,7 +7,8 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
-const SITE_FILES = ['astro.config.mjs', 'package.json', 'public', 'src', 'tsconfig.json', 'wrangler.jsonc'];
+const ASSETS = join('.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
+const SITE_FILES = ['astro.config.mjs', 'cloudflare.config.ts', 'package.json', 'public', 'src', 'tsconfig.json'];
 
 // Astro and Vite cache under <root>/node_modules, so each copy links the installed
 // packages from a directory of its own instead of sharing the repository's caches.
@@ -29,7 +30,7 @@ function build(root) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [join(root, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build'], {
       cwd: root,
-      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', WRANGLER_SEND_METRICS: 'false' },
+      env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', CF_SEND_TELEMETRY: 'false' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -84,7 +85,7 @@ describe('blog build', { concurrency: true, timeout: 180_000 }, () => {
       const { status, output } = await build(root);
       assert.equal(status, 0, output);
 
-      const dist = join(root, 'dist', 'client');
+      const dist = join(root, ASSETS);
       assert.ok(
         readdirSync(dist, { recursive: true }).every((file) => !/unrelated-image|unpublished-image/.test(file)),
       );
@@ -111,8 +112,8 @@ describe('blog build', { concurrency: true, timeout: 180_000 }, () => {
     try {
       const { status, output } = await build(root);
       assert.equal(status, 0, output);
-      const page = readFileSync(join(root, 'dist', 'client', 'blog', '2026-01-01-fixture', 'index.html'), 'utf8');
-      const feed = readFileSync(join(root, 'dist', 'client', 'rss.xml'), 'utf8');
+      const page = readFileSync(join(root, ASSETS, 'blog', '2026-01-01-fixture', 'index.html'), 'utf8');
+      const feed = readFileSync(join(root, ASSETS, 'rss.xml'), 'utf8');
       for (const [name, html] of [
         ['page', page],
         ['feed', feed.replaceAll('&lt;', '<').replaceAll('&gt;', '>')],

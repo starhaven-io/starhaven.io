@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
+  DEPLOY_ARGS,
   deploySite,
   parseRemoteMain,
   validateBuiltRevision,
@@ -87,25 +88,22 @@ describe('deployment guard', () => {
 });
 
 describe('deployment', () => {
-  function attemptDeploy({
-    receipt = { revision: REVISION },
-    remote = REVISION,
-    status = '',
-    wranglerStatus = 0,
-  } = {}) {
+  function attemptDeploy({ receipt = { revision: REVISION }, remote = REVISION, status = '', cfStatus = 0 } = {}) {
     const root = mkdtempSync(join(tmpdir(), 'starhaven-deploy-'));
-    const argsFile = join(root, 'wrangler-args');
+    const argsFile = join(root, 'cf-args');
+    const output = join(root, '.cloudflare', 'output', 'v1');
+    const wellKnown = join(output, 'workers', 'default', 'assets', '.well-known');
     try {
       mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true });
-      mkdirSync(join(root, 'dist', 'client', '.well-known'), { recursive: true });
+      mkdirSync(wellKnown, { recursive: true });
       writeFileSync(
-        join(root, 'node_modules', '.bin', 'wrangler'),
-        `#!/bin/sh\nprintf '%s\\n' "$@" > '${argsFile}'\nexit ${wranglerStatus}\n`,
+        join(root, 'node_modules', '.bin', 'cf'),
+        `#!/bin/sh\nprintf '%s\\n' "$@" > '${argsFile}'\nexit ${cfStatus}\n`,
         { mode: 0o755 },
       );
-      writeFileSync(join(root, 'dist', 'client', 'wrangler.json'), '{}');
+      writeFileSync(join(output, 'config.json'), '{}');
       if (receipt !== null) {
-        writeFileSync(join(root, 'dist', 'client', '.well-known', 'revision.json'), JSON.stringify(receipt));
+        writeFileSync(join(wellKnown, 'revision.json'), JSON.stringify(receipt));
       }
       const git = (_repoRoot, command) =>
         ({ 'rev-parse': REVISION, status, 'ls-remote': `${remote}\trefs/heads/main` })[command];
@@ -116,34 +114,35 @@ describe('deployment', () => {
       } catch (caught) {
         error = caught;
       }
-      const wranglerArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').trim().split('\n') : null;
-      return { error, wranglerArgs, config: join(root, 'dist', 'client', 'wrangler.json') };
+      const cfArgs = existsSync(argsFile) ? readFileSync(argsFile, 'utf8').trim().split('\n') : null;
+      return { error, cfArgs };
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   }
 
-  it('runs Wrangler with the built configuration for the verified revision', () => {
-    const { error, wranglerArgs, config } = attemptDeploy();
+  it('deploys the prebuilt output for the verified revision without provisioning resources', () => {
+    const { error, cfArgs } = attemptDeploy();
     assert.equal(error, undefined);
-    assert.deepEqual(wranglerArgs, ['deploy', '--config', config]);
+    assert.deepEqual(cfArgs, DEPLOY_ARGS);
+    assert.deepEqual(DEPLOY_ARGS, ['deploy', '--prebuilt', '--no-provision']);
   });
 
-  it('never starts Wrangler for an unverified revision', () => {
+  it('never starts cf for an unverified revision', () => {
     for (const [name, attempt, message] of [
       ['mismatched receipt', { receipt: { revision: OTHER_REVISION } }, /exactly GITHUB_SHA/],
       ['missing receipt', { receipt: null }, /receipt is missing/],
       ['moved remote main', { remote: OTHER_REVISION }, /refusing a stale deployment/],
       ['dirty worktree', { status: ' M tracked-file' }, /worktree must be clean/],
     ]) {
-      const { error, wranglerArgs } = attemptDeploy(attempt);
+      const { error, cfArgs } = attemptDeploy(attempt);
       assert.match(error?.message ?? '', message, name);
-      assert.equal(wranglerArgs, null, `${name}: Wrangler must not start`);
+      assert.equal(cfArgs, null, `${name}: cf must not start`);
     }
   });
 
-  it('fails when Wrangler fails', () => {
-    assert.match(attemptDeploy({ wranglerStatus: 1 }).error?.message ?? '', /wrangler exited with status 1/);
+  it('fails when cf fails', () => {
+    assert.match(attemptDeploy({ cfStatus: 1 }).error?.message ?? '', /cf exited with status 1/);
   });
 });
 
