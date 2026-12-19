@@ -8,6 +8,7 @@ const SHA = /^[0-9a-f]{40}$/;
 const REPOSITORY = 'starhaven-io/starhaven.io';
 const WORKFLOW_REF = `${REPOSITORY}/.github/workflows/ci.yml@refs/heads/main`;
 const REMOTE_MAIN = `https://github.com/${REPOSITORY}.git`;
+export const DEPLOY_ARGS = ['deploy', '--prebuilt', '--no-provision'];
 
 export function validateDeployContext({ env, headSha, worktreeStatus }) {
   const requirements = [
@@ -64,11 +65,13 @@ export function deploySite({
     worktreeStatus: git(repoRoot, 'status', '--porcelain', '--untracked-files=all'),
   });
 
-  const wrangler = path.join(repoRoot, 'node_modules', '.bin', 'wrangler');
-  const config = path.join(repoRoot, 'dist', 'client', 'wrangler.json');
-  const revisionReceipt = path.join(repoRoot, 'dist', 'client', '.well-known', 'revision.json');
-  if (!existsSync(wrangler)) throw new Error('wrangler is not installed; run npm ci first');
-  if (!existsSync(config)) throw new Error('deployment configuration is missing; run npm run build first');
+  const cf = path.join(repoRoot, 'node_modules', '.bin', 'cf');
+  const output = path.join(repoRoot, '.cloudflare', 'output', 'v1');
+  const revisionReceipt = path.join(output, 'workers', 'default', 'assets', '.well-known', 'revision.json');
+  if (!existsSync(cf)) throw new Error('cf is not installed; run npm ci first');
+  if (!existsSync(path.join(output, 'config.json'))) {
+    throw new Error('build output is missing; run npm run build first');
+  }
   if (!existsSync(revisionReceipt)) throw new Error('built revision receipt is missing; run npm run build first');
 
   let revisionPayload;
@@ -83,13 +86,13 @@ export function deploySite({
     env.GITHUB_SHA,
   );
 
-  const result = spawnSync(wrangler, ['deploy', '--config', config], {
+  const result = spawnSync(cf, DEPLOY_ARGS, {
     cwd: repoRoot,
     env,
     stdio: 'inherit',
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`wrangler exited with status ${result.status ?? 'unknown'}`);
+  if (result.status !== 0) throw new Error(`cf exited with status ${result.status ?? 'unknown'}`);
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

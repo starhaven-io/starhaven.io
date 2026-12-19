@@ -138,8 +138,8 @@ jobs:
         run: |
           report="${RUNNER_TEMP}/lychee.md"
           status=0
-          lychee --offline --config lychee.toml --root-dir dist/client \
-            --format markdown --output "${report}" 'dist/client/**/*.html' README.md || status=$?
+          lychee --offline --config lychee.toml --root-dir .cloudflare/output/v1/workers/default/assets \
+            --format markdown --output "${report}" '.cloudflare/output/v1/workers/default/assets/**/*.html' README.md || status=$?
           test -f "${report}"
           tee -a "${GITHUB_STEP_SUMMARY}" < "${report}"
           if grep -Eq 'Total[[:space:]]*\|[[:space:]]*0[[:space:]]*\|' "${report}"; then
@@ -151,7 +151,7 @@ jobs:
       - name: Deploy dry-run
         run: npm run deploy:dry
         env:
-          WRANGLER_SEND_METRICS: "false"
+          CF_SEND_TELEMETRY: "false"
 
   zizmor:
     name: zizmor
@@ -308,7 +308,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: "false"
+          CF_SEND_TELEMETRY: "false"
 
       - name: Verify the public revision
         run: node scripts/verify-deployment.mjs https://starhaven.io/.well-known/revision.json "${GITHUB_SHA}"

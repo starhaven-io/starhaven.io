@@ -8,6 +8,7 @@
 # Build outputs
 .astro/
 dist/
+.cloudflare/
 .wrangler/
 
 # Dependencies

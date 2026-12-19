@@ -22,8 +22,9 @@ model.
 - Use `npm run build` to build the Astro site.
 - Use `npm run check` to type-check Astro and TypeScript sources.
 - Use `npm test` to run the unit tests and the blog build tests, and
-  `npm run test:smoke` for post-build assertions on `dist/client`.
-- Use `npm run deploy:dry` to verify Wrangler deployment output without
+  `npm run test:smoke` for post-build assertions on
+  `.cloudflare/output/v1/workers/default/assets`.
+- Use `npm run deploy:dry` to verify the cf deployment output without
   publishing.
 - Use `npm run format:check` to check formatting and `npm run format` to apply
   Prettier.
@@ -44,7 +45,7 @@ model.
 - `src/styles/global.css`: Theme tokens, resets, and shared styles.
 - `public/`: Static assets, including the favicons and the default Open Graph
   image (`og.png`, 1200x630).
-- `wrangler.jsonc`: Cloudflare Workers configuration.
+- `cloudflare.config.ts`: Cloudflare Workers configuration.
 - `.github/workflows/`: CI (including protected-main deployment), CodeQL, link
   checking, and workflow audit workflows.
 
@@ -71,7 +72,7 @@ model.
    `tests/build.test.mjs` proves that policy violations fail a real build.
 6. Keep dependency changes conservative. Prefer existing Astro, Cloudflare, and
    npm tooling over adding new frameworks or build layers.
-7. Do not edit generated build output under `dist/`.
+7. Do not edit generated build output under `.cloudflare/`.
 8. Keep comments sparse and useful. Prefer clear names and straightforward
    structure over explanatory comments.
 9. Update `README.md` when setup, verification, deployment, or project behavior
