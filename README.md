@@ -66,9 +66,10 @@ as a rule and a heading on the page and in the feed, not as frontmatter.
 ## Deploy
 
 The `CI` workflow deploys a protected `main` push only after that exact commit
-passes the post-merge gate. The deployment publishes a revision receipt at
-`/.well-known/revision.json` and verifies the public response before reporting
-success.
+passes the post-merge gate. It publishes the build output that the gate tested
+instead of building the site again. The deployment publishes a revision receipt
+at `/.well-known/revision.json` and verifies the public response before
+reporting success.
 
 `npm run deploy` is guarded for that trusted GitHub Actions path and is not a
 local publication command. Use `npm run deploy:dry` to validate the generated
