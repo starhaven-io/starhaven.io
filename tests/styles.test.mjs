@@ -1,24 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { contrast } from './contrast.mjs';
 
 const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8');
 
-function luminance(hex) {
-  const channels = hex
-    .slice(1)
-    .match(/.{2}/g)
-    .map((value) => Number.parseInt(value, 16) / 255)
-    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
-function contrast(left, right) {
-  const [lighter, darker] = [luminance(left), luminance(right)].sort((a, b) => b - a);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 describe('shared styles', () => {
+  it('lets the browser draw its own controls in the active color scheme', () => {
+    assert.match(css, /:root\s*\{[^}]*\bcolor-scheme: light dark;/);
+  });
+
   it('keeps subtle text readable on both surfaces in both color schemes', () => {
     const light = css.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
     const dark = css.match(/@media \(prefers-color-scheme: dark\) \{([\s\S]*?)\n\}/)?.[1] ?? '';

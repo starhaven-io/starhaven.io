@@ -35,8 +35,8 @@ brew install just typos-cli vale zizmor
 ```
 
 Vale checks prose in `README.md` and `src/content/blog/`. The optional `just
-lychee` recipe checks links in the built site and requires `brew install
-lychee`.
+lychee` recipe checks links and their anchors in the built site and requires
+`brew install lychee`.
 
 CI downloads Vale and lychee from literal release URLs and verifies their pinned
 SHA-256 digests before extraction. Renovate updates each release and digest
