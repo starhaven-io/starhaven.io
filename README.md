@@ -56,7 +56,8 @@ links, credentialed links, and off-site images in blog Markdown fail the build.
 RSS descriptions are emitted as plain text, and RSS post bodies retain safe
 external links but include images only when they use HTTPS on `starhaven.io`.
 Store article images alongside the Markdown file and reference them with relative
-paths. The article and RSS feed use the same built asset. Posts with four or more
+paths. The article and RSS feed use the same built asset, which the site lets
+other origins embed so that feed readers can show it. Posts with four or more
 level-two or level-three headings gain a collapsible section list.
 
 Astro removes the frontmatter before a post body is rendered, so a second

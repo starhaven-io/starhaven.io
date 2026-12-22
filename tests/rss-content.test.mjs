@@ -27,7 +27,8 @@ describe('renderPostContent', () => {
 
   it('keeps unsafe first definitions inert when labels are duplicated', () => {
     const link = renderPostContent('[link][x]\n\n[x]: javascript:alert(1)\n[x]: https://safe.example/', POST);
-    assert.doesNotMatch(link, /href=/);
+    assert.match(link, /\[link\]\[x\]/);
+    assert.doesNotMatch(link, /href="javascript:/);
     assert.match(link, /javascript:alert\(1\)/);
 
     const image = renderPostContent('![image][x]\n\n[x]: https://tracker.example/pixel.png\n[x]: /og.png', POST);
@@ -50,6 +51,18 @@ describe('renderPostContent', () => {
     const out = renderPostContent('[ext](https://example.com/a) ![i](https://example.com/i.png)', SITE);
     assert.ok(out.includes('href="https://example.com/a"'));
     assert.ok(!out.includes('<img'));
+  });
+
+  it('links the bare URLs and email addresses that the page links', () => {
+    const out = renderPostContent('See https://example.com/a?b=1&c=2, or email hello@example.com.', POST);
+    assert.equal(
+      out,
+      '<p>See <a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>, or email <a href="mailto:hello@example.com">hello@example.com</a>.</p>\n',
+    );
+
+    for (const text of ['`https://example.com/`', 'README.md', 'ftp://example.com/', '//example.com/']) {
+      assert.doesNotMatch(renderPostContent(text, POST), /<a\b/, text);
+    }
   });
 
   it('checks the origin of a resolved article image', () => {

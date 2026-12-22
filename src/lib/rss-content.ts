@@ -4,7 +4,9 @@ import { isPlainTextMetadata } from './blog.ts';
 
 // Full-content RSS needs sanitized, self-contained HTML with absolute URLs, so
 // this intentionally differs from Astro's page rendering and highlighting pipeline.
-const parser = new MarkdownIt();
+const parser = new MarkdownIt({ linkify: true });
+// The page links bare HTTPS URLs and email addresses but leaves these as text.
+parser.linkify.add('ftp:', null).add('//', null);
 
 type Attributes = Record<string, string>;
 
