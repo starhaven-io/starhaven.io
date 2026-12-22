@@ -93,4 +93,20 @@ describe('CI workflow', () => {
     assert.match(deploy, /node scripts\/verify-deployment\.mjs/);
     assert.equal(existsSync(new URL('../.github/workflows/deploy-site.yml', import.meta.url)), false);
   });
+
+  it('deploys the build output that the gate tested', () => {
+    const { build, deploy } = parse(workflow).jobs;
+    const upload = build.steps.at(-1);
+    assert.match(upload.uses ?? '', /^actions\/upload-artifact@/);
+    assert.equal(upload.if, "github.event_name == 'push'");
+    assert.equal(upload.with['include-hidden-files'], true);
+    assert.equal(upload.with['if-no-files-found'], 'error');
+
+    const download = deploy.steps.findIndex((step) => step.uses?.startsWith('actions/download-artifact@'));
+    assert.deepEqual(deploy.steps[download]?.with, { name: upload.with.name, path: upload.with.path });
+    const commands = deploy.steps.map((step) => step.run);
+    assert.ok(!commands.includes('npm run build'));
+    assert.ok(download < commands.indexOf('npm run test:smoke'));
+    assert.ok(commands.indexOf('npm run test:smoke') < commands.indexOf('npm run deploy'));
+  });
 });
