@@ -98,10 +98,16 @@ describe('blog build', { concurrency: true, timeout: 180_000 }, () => {
         const tag = new RegExp(`<img\\b[^>]*\\balt="${alt}"[^>]*>`);
         const pageSrc = page.match(tag)?.[0].match(/\bsrc="([^"]+)"/)?.[1];
         const feedSrc = feed.match(tag)?.[0].match(/\bsrc="([^"]+)"/)?.[1];
-        assert.match(pageSrc ?? '', alt === 'Logo' ? /^\/favicon-32\.png$/ : /^\/_astro\//, alt);
+        assert.match(pageSrc ?? '', alt === 'Logo' ? /^\/favicon-32\.png$/ : /^\/_astro\/hotlink-ok\/[^/]+$/, alt);
         assert.equal(feedSrc, new URL(pageSrc, 'https://starhaven.io').href, alt);
         assert.ok(readFileSync(join(dist, decodeURIComponent(pageSrc))).length > 0, alt);
       }
+      const headers = readFileSync(join(dist, '_headers'), 'utf8');
+      assert.match(
+        headers,
+        /^\/_astro\/hotlink-ok\/\*\n  ! Cross-Origin-Resource-Policy\n  Cross-Origin-Resource-Policy: cross-origin$/m,
+      );
+      assert.equal(headers.match(/Cross-Origin-Resource-Policy: cross-origin/g).length, 1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

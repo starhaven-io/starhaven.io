@@ -29,6 +29,11 @@ export default defineConfig({
   site: 'https://starhaven.io',
   session: false,
   trailingSlash: 'always',
+  build: {
+    // Feed readers load article images from other origins, and Cloudflare exempts `hotlink-ok` directories:
+    // https://developers.cloudflare.com/waf/tools/scrape-shield/hotlink-protection/
+    assets: '_astro/hotlink-ok',
+  },
   redirects: {
     '/blog/hello-starhaven': '/blog/2026-04-17-hello-starhaven/',
   },
