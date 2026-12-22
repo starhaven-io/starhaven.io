@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { contrast } from './contrast.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const ASSETS = join('.cloudflare', 'output', 'v1', 'workers', 'default', 'assets');
@@ -68,6 +69,25 @@ describe('blog build', { concurrency: true, timeout: 180_000 }, () => {
   it('builds a valid post with an empty body', async () => {
     const { status, output } = await buildWithPost('');
     assert.equal(status, 0, output);
+  });
+
+  it('keeps code comments readable in both color schemes', async () => {
+    const root = siteWithPost('```js\n// A comment.\n```');
+    try {
+      const { status, output } = await build(root);
+      assert.equal(status, 0, output);
+      const page = readFileSync(join(root, ASSETS, 'blog', '2026-01-01-fixture', 'index.html'), 'utf8');
+      const block = page.match(/<pre class="astro-code[^>]*style="([^"]*)"/)?.[1] ?? '';
+      const comment = page.match(/<span style="([^"]*)">\/\/ A comment\./)?.[1] ?? '';
+      const color = (style, property) => {
+        const hex = style.match(new RegExp(`(?:^|;)${property}:(#[0-9a-f]+)`, 'i'))?.[1] ?? '';
+        return hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
+      };
+      assert.ok(contrast(color(comment, 'color'), color(block, 'background-color')) >= 4.5, 'light');
+      assert.ok(contrast(color(comment, '--shiki-dark'), color(block, '--shiki-dark-bg')) >= 4.5, 'dark');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('uses the article’s published images in the feed', async () => {
