@@ -71,12 +71,12 @@ jobs:
 
       - name: Install Vale
         env:
-          VALE_SHA256: "78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407"
+          VALE_SHA256: "2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252"
         run: |
           archive="${RUNNER_TEMP}/vale.tar.gz"
           curl --fail --location --proto '=https' --proto-redir '=https' \
             --output "${archive}" \
-            "https://github.com/vale-cli/vale/releases/download/v3.31.0/vale_3.31.0_Linux_64-bit.tar.gz"
+            "https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz"
           echo "${VALE_SHA256}  ${archive}" | sha256sum --check --strict
           tar --extract --gzip --file "${archive}" --directory "${RUNNER_TEMP}" vale
           echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
